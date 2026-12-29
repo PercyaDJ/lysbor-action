@@ -1,0 +1,22 @@
+Lysbor Action License
+Copyright (c) 2026 Jolan DEMOTTIE EI (Lysbor, https://lysbor.com). All rights reserved.
+
+1. Permission. You may download and run this software, unmodified, for the sole
+   purpose of sending data to the Lysbor service at https://lysbor.com with a
+   valid Lysbor account, including a trial account. This includes running it in
+   your own CI pipelines and keeping the internal copies needed to do so.
+
+2. Restrictions. Without prior written permission from the copyright holder, you
+   may not sell, sublicense or redistribute this software, publish modified
+   versions of it, or use all or part of it to build or operate another product
+   or service. Nothing here limits the rights that GitHub's Terms of Service give
+   to GitHub users, or rights that the law does not allow to be excluded.
+
+3. Third-party tools. Syft, Trivy and Semgrep are downloaded separately and
+   remain under their own licenses.
+
+4. No warranty. This software is provided "as is", without warranty of any kind,
+   to the extent permitted by applicable law. The terms of the Lysbor service
+   apply to the service itself.
+
+Permission requests: contact@norkenix.com

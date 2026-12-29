@@ -55,4 +55,8 @@ Scanners are downloaded from their published release archives and verified with 
 
 Lysbor helps you keep an inventory and follow vulnerabilities. It does not certify your product and does not file any report with an authority for you.
 
+## License
+
+Proprietary. Free to run with a Lysbor account, trial included. Copying it into another product, reselling or redistributing it is not allowed. See [LICENSE](LICENSE).
+
 Questions: contact@norkenix.com
