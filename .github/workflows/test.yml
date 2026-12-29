@@ -1,0 +1,41 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  action:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [python, npm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Start the local stand-in for Lysbor
+        run: |
+          python3 tests/server.py &
+          curl -sS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8099/
+      - name: Scan without a threshold (must pass)
+        uses: ./
+        with:
+          url: http://127.0.0.1:8099
+          api-key: lys_test
+          project: test
+          target: tests/${{ matrix.project }}
+      - name: Scan with fail-on critical (must fail)
+        id: gate
+        continue-on-error: true
+        uses: ./
+        with:
+          url: http://127.0.0.1:8099
+          api-key: lys_test
+          project: test
+          target: tests/${{ matrix.project }}
+          fail-on: critical
+      - name: Check that the threshold stopped the job
+        env:
+          OUTCOME: ${{ steps.gate.outcome }}
+        run: test "$OUTCOME" = failure

@@ -1,0 +1,94 @@
+name: "Lysbor SBOM and CVE scan"
+description: "Generate a CycloneDX SBOM at every build and have Lysbor watch it for new vulnerabilities (Cyber Resilience Act, NIS2)"
+branding:
+  icon: shield
+  color: green
+inputs:
+  url:
+    description: "Lysbor URL"
+    required: false
+    default: "https://lysbor.com"
+  api-key:
+    description: "Lysbor API key (store it as a secret)"
+    required: true
+  project:
+    description: "Lysbor project id"
+    required: true
+  target:
+    description: "Directory, container image or SBOM/lockfile to scan"
+    required: false
+    default: "."
+  fail-on:
+    description: "Fail the job when open findings reach this severity: critical | high | medium | low | none"
+    required: false
+    default: "none"
+  sast:
+    description: "Run Semgrep (code analysis) and upload its SARIF"
+    required: false
+    default: "false"
+  trivy:
+    description: "Run Trivy misconfiguration + secret scanning and upload its SARIF"
+    required: false
+    default: "false"
+  sarif:
+    description: "Path of an existing SARIF report to upload (ZAP, gitleaks, CodeQL…)"
+    required: false
+    default: ""
+  include-dev:
+    description: "Include npm/yarn/pnpm devDependencies in a directory scan (build chain, as GitHub's dependency graph does)"
+    required: false
+    default: "true"
+  semgrep-config:
+    description: "Semgrep config (p/default, p/security-audit, or a rules file)"
+    required: false
+    default: "p/default"
+  syft-version:
+    description: "Syft version to install"
+    required: false
+    default: "v1.52.0"
+  trivy-version:
+    description: "Trivy version to install"
+    required: false
+    default: "v0.74.0"
+runs:
+  using: composite
+  steps:
+    # Inputs reach the shell through environment variables only (never interpolated into the script text), and the
+    # scanners come from their published release archives, SHA-256 verified (lysbor-scan install-tools).
+    - name: Install scanners
+      shell: bash
+      env:
+        SYFT_VERSION: ${{ inputs.syft-version }}
+        TRIVY_VERSION: ${{ inputs.trivy-version }}
+        WITH_SAST: ${{ inputs.sast }}
+        WITH_TRIVY: ${{ inputs.trivy }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        TOOLS=()
+        command -v syft >/dev/null 2>&1 || TOOLS+=(syft)
+        if [ "$WITH_TRIVY" = "true" ] && ! command -v trivy >/dev/null 2>&1; then TOOLS+=(trivy); fi
+        if [ "${#TOOLS[@]}" -gt 0 ]; then bash "$ACTION_PATH/lysbor-scan.sh" install-tools "${TOOLS[@]}"; fi
+        if [ "$WITH_SAST" = "true" ] && ! command -v semgrep >/dev/null 2>&1; then
+          python3 -m pip install --quiet semgrep
+        fi
+    - name: Scan and upload
+      shell: bash
+      env:
+        LYSBOR_URL: ${{ inputs.url }}
+        LYSBOR_API_KEY: ${{ inputs.api-key }}
+        LYSBOR_PROJECT: ${{ inputs.project }}
+        LYSBOR_FAIL_ON: ${{ inputs.fail-on }}
+        SEMGREP_CONFIG: ${{ inputs.semgrep-config }}
+        SEMGREP_SEND_METRICS: "off"
+        WITH_SAST: ${{ inputs.sast }}
+        WITH_TRIVY: ${{ inputs.trivy }}
+        SARIF_FILE: ${{ inputs.sarif }}
+        LYSBOR_INCLUDE_DEV: ${{ inputs.include-dev }}
+        TARGET: ${{ inputs.target }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        OPTS=()
+        [ "$WITH_SAST" = "true" ] && OPTS+=(--sast)
+        [ "$WITH_TRIVY" = "true" ] && OPTS+=(--trivy)
+        [ -n "$SARIF_FILE" ] && OPTS+=(--sarif "$SARIF_FILE")
+        bash "$ACTION_PATH/lysbor-scan.sh" "${OPTS[@]}" "$TARGET"
